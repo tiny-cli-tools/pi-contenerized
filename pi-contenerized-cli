@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""
+Lightweight launcher for pi-contenerized CLI (useful for development without installing the package)
+"""
+from pi_contenerized.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())
