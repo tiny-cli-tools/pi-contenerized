@@ -1,0 +1,11 @@
+LICENSE
+README.md
+pyproject.toml
+pi_contenerized/__init__.py
+pi_contenerized/apt_command.py
+pi_contenerized/cli.py
+pi_contenerized.egg-info/PKG-INFO
+pi_contenerized.egg-info/SOURCES.txt
+pi_contenerized.egg-info/dependency_links.txt
+pi_contenerized.egg-info/entry_points.txt
+pi_contenerized.egg-info/top_level.txt

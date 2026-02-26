@@ -5,6 +5,11 @@ description = "CLI tool (stub) for pi-contenerized"
 requires-python = ">=3.8"
 license = {text = "MIT"}
 
+# Minimal runtime dependencies
+dependencies = [
+    "GitPython>=3.1.31"
+]
+
 [project.scripts]
 pi-contenerized = "pi_contenerized.cli:main"
 
