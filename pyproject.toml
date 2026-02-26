@@ -13,6 +13,12 @@ dependencies = [
 [project.scripts]
 pi-contenerized = "pi_contenerized.cli:main"
 
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.package-data]
+"pi_contenerized" = ["Dockerfile", "push.ts"]
+
 [build-system]
 requires = ["setuptools>=42","wheel"]
 build-backend = "setuptools.build_meta"

@@ -17,9 +17,11 @@ import stat
 import subprocess
 import sys
 import threading
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import List
+from importlib.resources import files, as_file
 
 
 # Hardcoded constants
@@ -146,20 +148,30 @@ def build(args: argparse.Namespace) -> int:
         _print_required_apt()
         return 3
 
-    pkg_dir = Path(__file__).resolve().parent
-    dockerfile = pkg_dir / "Dockerfile"
-    if not dockerfile.exists():
-        print(f"Dockerfile not found in package at {dockerfile}", file=sys.stderr)
+    # Use importlib.resources to access the bundled Dockerfile. Use as_file to
+    # obtain a real filesystem path; write it into a temporary build context
+    # directory so podman has a standard context to work with.
+    pkg = files("pi_contenerized")
+    docker_res = pkg.joinpath("Dockerfile")
+    if not docker_res:
+        print("Dockerfile resource not found in package", file=sys.stderr)
         return 4
 
     image_tag = IMAGE_TAG
 
-    cmd = ["podman", "build", "--pull", "-t", image_tag, "-f", str(dockerfile), str(pkg_dir)]
-    if getattr(args, "no_cache", False):
-        cmd.insert(2, "--no-cache")
-
     try:
-        _run(cmd)
+        with tempfile.TemporaryDirectory(prefix="pi-contenerized-build-") as tmpd:
+            tmpdir = Path(tmpd)
+            docker_path = tmpdir / "Dockerfile"
+            with as_file(docker_res) as df:
+                shutil.copyfile(str(df), str(docker_path))
+
+            cmd = ["podman", "build", "--pull", "-t", image_tag, "-f", str(docker_path), str(tmpdir)]
+            if getattr(args, "no_cache", False):
+                cmd.insert(2, "--no-cache")
+
+            _run(cmd)
+
         print(f"Built: {image_tag}")
         return 0
     except subprocess.CalledProcessError as e:
@@ -214,16 +226,18 @@ def run(args: argparse.Namespace) -> int:
 
     # Ensure push.ts extension exists in PI_HOME_HOST/extensions; copy from bundled resource if missing
     try:
-        pkg_dir = Path(__file__).resolve().parent
-        bundled_push = pkg_dir / "push.ts"
+        pkg = files("pi_contenerized")
+        bundled_push = pkg.joinpath("push.ts")
         extensions_dir = Path(pi_home_host) / "extensions"
         target_push = extensions_dir / "push.ts"
         if not target_push.exists():
-            if not bundled_push.exists():
-                print(f"Warning: bundled push.ts not found at {bundled_push}; skipping copy", file=sys.stderr)
+            if not bundled_push:
+                print(f"Warning: bundled push.ts resource not found; skipping copy", file=sys.stderr)
             else:
                 extensions_dir.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(str(bundled_push), str(target_push))
+                # Use as_file to get a real path to the resource, then copy
+                with as_file(bundled_push) as bp:
+                    shutil.copyfile(str(bp), str(target_push))
                 print(f"Installed extension: {target_push}")
     except Exception as e:
         print(f"Failed to ensure push.ts extension in {extensions_dir}: {e}", file=sys.stderr)
